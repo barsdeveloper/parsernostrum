@@ -36,7 +36,7 @@ export default class AlternativeParser extends Parser {
      */
     parse(context, position, path, index) {
         path = this.makePath(path, index)
-        const result = /** @type {Result<Union<T>>} */(Reply.makeSuccess(0, ""))
+        const result = /** @type {Result<Union<T>>} */(Reply.makeFailure(position))
         for (let i = 0; i < this.#parsers.length; ++i) {
             const outcome = this.#parsers[i].parse(context, position, path, i)
             if (outcome.bestPosition > result.bestPosition) {
@@ -44,13 +44,12 @@ export default class AlternativeParser extends Parser {
                 result.bestPosition = outcome.bestPosition
             }
             if (outcome.status) {
+                result.status = true
                 result.value = outcome.value
                 result.position = outcome.position
                 return result
             }
         }
-        result.status = false
-        result.value = null
         return result
     }
 

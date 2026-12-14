@@ -35,7 +35,7 @@ export default class MapParser extends Parser {
     isHighlighted(context, path) {
         if (super.isHighlighted(context, path)) {
             // If MapParser is highlighted, then highlight its child
-            const childrenPath = { parent: path, parser: this.#parser, index: 0 }
+            const childrenPath = { parent: path, current: this.#parser, index: 0 }
             context.highlighted = context.highlighted instanceof Parser ? this.#parser : childrenPath
         }
         return false

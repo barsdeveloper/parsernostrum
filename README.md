@@ -77,13 +77,19 @@ Checks what's ahead in the string without consuming it.
 P.lookahead(P.str("hello"))
 ```
 
+### `not(parser)`
+Negative lookahead: succeeds without consuming input if `parser` does not match at the current position.
+```JavaScript
+P.seq(P.not(P.str("end")), P.reg(/\w+/))
+```
+
 ### `lazy(parser)`
 Delays parser evaluation, useful for recursive parsers.
 ```JavaScript
-const matcheParentheses = P.seq(
+const matchedParentheses = P.seq(
     P.str("("),
     P.alt(
-        P.lazy(() => matcheParentheses),
+        P.lazy(() => matchedParentheses),
         P.reg(/\w*/),
     ),
     P.str(")"),
@@ -119,16 +125,18 @@ Matches a parser at most `n` times.
 myParser.atMost(5)
 ```
 
-### `.opt()`
-Optional parser, it is equivalent to `P.alt(myParser, P.success())`.
+### `.opt(emptyResult = "")`
+Optional parser, returns `emptyResult` (defaults to `""`) if `myParser` does not match.
 ```JavaScript
 myParser.opt()
+myParser.opt(null)
 ```
 
-### `.sepBy(separator)`
-Parses a list of elements separated by a given separator, expects at least one myParser match.
+### `.sepBy(separator, atLeast = 1, allowTrailing = false)`
+Parses a list of elements separated by a given separator. Expects at least `atLeast` matches (defaults to `1`, pass `0` to allow an empty list) and optionally allows a trailing separator when `allowTrailing` is `true`.
 ```JavaScript
 myParser.sepBy(P.reg(/\s*,\s*/))
+myParser.sepBy(P.str(","), 0, true)
 ```
 
 ### `.skipSpace()`
@@ -181,12 +189,12 @@ Some useful parsers that can be reused and combined with other parsers.
 - `numberExponential`: a number written possibly in the exponential form (e.g.: 1E-5)
 - `numberNatural`: just digits
 - `numberUnit`: a number between 0 and 1
-- `numberByte`: a integer between 0 and 255
+- `numberByte`: an integer between 0 and 255
 - `whitespace`: any whitespace (`/\s+/`)
 - `whitespaceOpt`: any optional whitespace (`/\s*/`)
 - `whitespaceInline`: whitespace on a single line
 - `whitespaceInlineOpt`: optional whitespace on a single line
-- `whitespaceMultiline`: whitespace that containes at least a newline
+- `whitespaceMultiline`: whitespace that contains at least a newline
 - `doubleQuotedString`: escape-aware string delimited by `"`, returns the content
 - `singleQuotedString`: escape-aware string delimited by `'`, returns the content
 - `backtickQuotedString`: escape-aware string delimited by `` ` ``, returns the content

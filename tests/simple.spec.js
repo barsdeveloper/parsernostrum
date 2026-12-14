@@ -252,6 +252,10 @@ test("Join", async ({ page }) => {
     expect(p.parse("abababab")).toStrictEqual("abababab")
     expect(() => p.parse("a")).toThrow("Could not parse")
     expect(() => p.parse("aba")).toThrow("Could not parse")
+
+    const joined = P.str("a").sepBy(P.str(",")).join(" - ")
+    expect(joined.parse("a,a,a")).toStrictEqual("a - a - a")
+    expect(P.str("a").join(", ").parse("a")).toStrictEqual("a")
 })
 
 test("Chain", async ({ page }) => {
@@ -281,6 +285,43 @@ test("Lookahead", async ({ page }) => {
     expect(p.parse("123 end")).toStrictEqual(123)
     expect(p.parse("-10 end")).toStrictEqual(-10)
     expect(() => p.parse("begin word")).toThrow("Could not parse")
+})
+
+test("Negative lookahead", async ({ page }) => {
+    const p = P.seq(P.not(P.str("end")), P.reg(/\w+/)).map(([_, word]) => word)
+    expect(p.parse("hello")).toStrictEqual("hello")
+    expect(p.parse("start")).toStrictEqual("start")
+    expect(() => p.parse("end")).toThrow("Could not parse")
+    expect(() => p.parse("ending")).toThrow("Could not parse")
+})
+
+test("RegExp flags", async ({ page }) => {
+    const pGlobal = P.reg(/a+/g)
+    expect(pGlobal.parse("aaa")).toStrictEqual("aaa")
+    expect(pGlobal.parse("a")).toStrictEqual("a")
+
+    const pSticky = P.reg(/b+/y)
+    expect(pSticky.parse("bbb")).toStrictEqual("bbb")
+    expect(pSticky.parse("b")).toStrictEqual("b")
+
+    const pInsensitive = P.reg(/hello/i)
+    expect(pInsensitive.parse("HeLLo")).toStrictEqual("HeLLo")
+    expect(pInsensitive.toString()).toStrictEqual("/hello/i")
+})
+
+test("Zero-width repetition does not loop infinitely", async ({ page }) => {
+    expect(P.whitespaceOpt.many().parse("")).toStrictEqual([])
+    expect(P.whitespaceOpt.many().parse("   ")).toStrictEqual(["   "])
+    expect(P.str("a").opt().many().parse("")).toStrictEqual([])
+    expect(P.str("a").opt().many().parse("aa")).toStrictEqual(["a", "a"])
+    expect(P.whitespaceOpt.atLeast(1).parse("")).toStrictEqual([""])
+    expect(() => P.str("a").times(-1)).toThrow("Min cannot be negative")
+})
+
+test("Run returns null value on partial match", async ({ page }) => {
+    const result = P.str("a").run("ab")
+    expect(result.status).toStrictEqual(false)
+    expect(result.value).toBeNull()
 })
 
 test("Lazy", async ({ page }) => {

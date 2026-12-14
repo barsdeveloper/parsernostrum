@@ -1,10 +1,19 @@
 {
   "name": "parsernostrum",
   "type": "module",
-  "version": "1.2.6",
+  "version": "1.3.0",
   "description": "A tiny LL parser combinator library for JavaScript",
   "main": "src/Parsernostrum.js",
+  "exports": {
+    ".": "./src/Parsernostrum.js"
+  },
   "types": "src/types.js",
+  "files": [
+    "src/",
+    "dist/",
+    "README.md",
+    "LICENSE"
+  ],
   "scripts": {
     "build": "rollup --config",
     "test": "npx playwright test",
@@ -14,7 +23,14 @@
     "type": "git",
     "url": "git+https://github.com/barsdeveloper/parsernostrum.git"
   },
-  "keywords": [],
+  "keywords": [
+    "parser",
+    "parser-combinator",
+    "ll-parser",
+    "parsing",
+    "grammar",
+    "combinator"
+  ],
   "author": "",
   "license": "ISC",
   "bugs": {

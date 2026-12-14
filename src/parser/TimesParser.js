@@ -25,6 +25,9 @@ export default class TimesParser extends Parser {
     /** @param {Parser<T>} parser */
     constructor(parser, min = 0, max = Number.POSITIVE_INFINITY) {
         super()
+        if (min < 0) {
+            throw new Error("Min cannot be negative")
+        }
         if (min > max) {
             throw new Error("Min is greater than max")
         }
@@ -43,7 +46,7 @@ export default class TimesParser extends Parser {
     parse(context, position, path, index) {
         path = this.makePath(path, index)
         const value = /** @type {ParserValue<T>[]} */([])
-        const result = Reply.makeSuccess(position, value, path)
+        const result = Reply.makeSuccess(position, value)
         for (let i = 0; i < this.#max; ++i) {
             const outcome = this.#parser.parse(context, result.position, path, 0)
             if (outcome.bestPosition > result.bestPosition) {
@@ -55,6 +58,9 @@ export default class TimesParser extends Parser {
                     result.status = false
                     result.value = null
                 }
+                break
+            }
+            if (outcome.position === result.position && i >= this.#min) {
                 break
             }
             // @ts-expect-error

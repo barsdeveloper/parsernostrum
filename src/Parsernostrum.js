@@ -42,17 +42,16 @@ export default class Parsernostrum {
     // @ts-expect-error
     static #joiner = v => v instanceof Array ? v.join("") : v
 
-    // Prefedined parsers
+    // Predefined parsers
 
     /** Parser accepting any valid decimal, possibly signed number */
     static number = this.reg(RegExpParser.common.number).map(Number)
 
-    /** Parser accepting any digits only number */
+    /** Parser accepting any possibly signed integer */
     static numberInteger = this.reg(RegExpParser.common.numberInteger).map(Number)
 
-    /** Parser accepting any digits only number and returns a BigInt */
-    // @ts-expect-error
-    static numberBigInteger = this.reg(this.numberInteger.getParser().parser.regexp).map(BigInt)
+    /** Parser accepting any possibly signed integer and returns a BigInt */
+    static numberBigInteger = this.reg(RegExpParser.common.numberInteger).map(BigInt)
 
     /** Parser accepting any digits only number */
     static numberNatural = this.reg(RegExpParser.common.numberNatural).map(Number)
@@ -78,7 +77,7 @@ export default class Parsernostrum {
     /** Parser accepting whitespace that spans on a single line */
     static whitespaceInlineOpt = this.reg(RegExpParser.common.whitespaceInlineOpt)
 
-    /** Parser accepting whitespace that contains a list a newline */
+    /** Parser accepting whitespace that contains at least a newline */
     static whitespaceMultiline = this.reg(RegExpParser.common.whitespaceMultiline)
 
     /** Parser accepting a double quoted string and returns the content */
@@ -132,6 +131,7 @@ export default class Parsernostrum {
         const result = this.#parser.parse(Reply.makeContext(this, input), 0, Reply.makePathNode(), 0)
         if (result.position !== input.length) {
             result.status = false
+            result.value = null
         }
         return /** @type {Result<T>} */(result)
     }
@@ -172,7 +172,7 @@ export default class Parsernostrum {
         )
         let offset = Math.min(bestPosition, chunkRange[0] - leadingWhitespaceLength)
         chunkRange[0] = Math.max(0, bestPosition - chunkRange[0]) + leadingWhitespaceLength
-        chunkRange[1] = Math.min(input.length, chunkRange[0] + chunkLength)
+        chunkRange[1] = Math.min(inlineInput.length, chunkRange[0] + chunkLength)
         let segment = inlineInput.substring(...chunkRange)
         if (chunkRange[0] > 0) {
             segment = "..." + segment
@@ -185,7 +185,7 @@ export default class Parsernostrum {
         throw new Error(
             `Could not parse: ${string}\n\n`
             + `Input: ${segment}\n`
-            + "       " + " ".repeat(offset)
+            + "       " + " ".repeat(Math.max(0, offset))
             + `^ From here (line: ${position.line}, `
             + `column: ${position.column}, `
             + `offset: ${result.bestPosition})${result.bestPosition === input.length ? ", end of string" : ""}\n`
@@ -257,6 +257,14 @@ export default class Parsernostrum {
 
     /**
      * @template {Parsernostrum} P
+     * @param {P} parser
+     */
+    static not(parser) {
+        return new this(new Lookahead(parser.getParser(), Lookahead.Type.NEGATIVE_AHEAD))
+    }
+
+    /**
+     * @template {Parsernostrum} P
      * @param {() => P} parser
      * @returns {Parsernostrum<ParserValue<P>>}
      */
@@ -303,8 +311,8 @@ export default class Parsernostrum {
     sepBy(separator, atLeast = 1, allowTrailing = false) {
         let result = Parsernostrum.seq(
             this,
-            Parsernostrum.seq(separator, this).map(Parsernostrum.#secondElementGetter).atLeast(atLeast - 1),
-            ...(allowTrailing ? [separator.opt([])] : [])
+            Parsernostrum.seq(separator, this).map(Parsernostrum.#secondElementGetter).atLeast(Math.max(0, atLeast - 1)),
+            ...(allowTrailing ? [separator.opt()] : [])
         ).map(Parsernostrum.#arrayFlatter)
         if (atLeast === 0) {
             result = result.opt([])
@@ -347,7 +355,10 @@ export default class Parsernostrum {
     }
 
     join(value = "") {
-        return this.map(Parsernostrum.#joiner)
+        return this.map(value === ""
+            ? Parsernostrum.#joiner
+            : v => v instanceof Array ? v.join(value) : v
+        )
     }
 
     /** @return {Parsernostrum<T>} */

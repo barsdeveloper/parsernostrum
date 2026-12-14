@@ -47,7 +47,7 @@ test("Readme code", async ({ page }) => {
     console.log(dateParser.parse("2024-03-21").toString()) // Thu Mar 21 2024 00:00:00 GMT+0100 (Central European Standard Time)
 
     expect(result.value).toBeNull()
-    expect(dateParser.parse("2024-03-21").toString()).toEqual("Thu Mar 21 2024 00:00:00 GMT+0100 (Central European Standard Time)")
+    expect(dateParser.parse("2024-03-21")).toEqual(new Date(2024, 2, 21))
 })
 
 test("Matched parentheses", async ({ page }) => {

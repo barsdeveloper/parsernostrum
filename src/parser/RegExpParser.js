@@ -42,7 +42,8 @@ export default class RegExpParser extends Parser {
     constructor(regexp, matchMapper) {
         super()
         this.#regexp = regexp
-        this.#anchoredRegexp = new RegExp(`^(?:${regexp.source})`, regexp.flags)
+        const flags = regexp.flags.replace(/[gy]/g, "") + "y"
+        this.#anchoredRegexp = new RegExp(regexp.source, flags)
         this.#matchMapper = matchMapper
     }
 
@@ -55,9 +56,10 @@ export default class RegExpParser extends Parser {
      */
     parse(context, position, path, index) {
         path = this.makePath(path, index)
-        const match = this.#anchoredRegexp.exec(context.input.substring(position))
+        this.#anchoredRegexp.lastIndex = position
+        const match = this.#anchoredRegexp.exec(context.input)
         if (match) {
-            position += match[0].length
+            position = this.#anchoredRegexp.lastIndex
         }
         const result = match
             ? Reply.makeSuccess(position, this.#matchMapper(match), path, position)
@@ -73,7 +75,7 @@ export default class RegExpParser extends Parser {
      * @param {Number} index
      */
     doToString(context, indentation, path, index) {
-        let result = "/" + this.#regexp.source + "/"
+        let result = "/" + this.#regexp.source + "/" + this.#regexp.flags
         const shortname = Object.entries(RegExpParser.common).find(([k, v]) => v.source === this.#regexp.source)?.[0]
         if (shortname) {
             result = "P." + shortname

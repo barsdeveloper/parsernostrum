@@ -53,14 +53,13 @@ export default class Parser {
         if (!context.highlighted || !path?.current) {
             return false
         }
-        let a, prevA, b, prevB
-        loop:
+        let a, b
         for (
             a = path,
             b = /** @type {PathNode} */(context.highlighted);
             a.current && b.current;
-            prevA = a, a = a.parent,
-            prevB = b, b = b.parent
+            a = a.parent,
+            b = b.parent
         ) {
             if (a.current !== b.current || a.index !== b.index) {
                 return false
@@ -99,11 +98,9 @@ export default class Parser {
         if (this.isVisited(path)) {
             return "<...>"
         }
-        const isVisited = this.isVisited(path)
         const isHighlighted = this.isHighlighted(context, path)
-        let result = isVisited ? "<...>" : this.doToString(context, isHighlighted ? "" : indentation, path, index)
+        let result = this.doToString(context, isHighlighted ? "" : indentation, path, index)
         if (isHighlighted) {
-            /** @type {String[]} */
             result = Parser.frame(result, Parser.highlight, indentation)
         }
         return result

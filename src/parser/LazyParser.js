@@ -9,7 +9,7 @@ export default class LazyParser extends Parser {
     #parser
 
     /** @type {Parser<T>} */
-    #resolvedPraser
+    #resolvedParser
 
     /** @param {() => Parsernostrum<T>} parser */
     constructor(parser) {
@@ -32,17 +32,17 @@ export default class LazyParser extends Parser {
     isHighlighted(context, path) {
         if (super.isHighlighted(context, path)) {
             // If LazyParser is highlighted, then highlight its child
-            const childrenPath = { parent: path, parser: this.#resolvedPraser, index: 0 }
-            context.highlighted = context.highlighted instanceof Parser ? this.#resolvedPraser : childrenPath
+            const childrenPath = { parent: path, current: this.#resolvedParser, index: 0 }
+            context.highlighted = context.highlighted instanceof Parser ? this.#resolvedParser : childrenPath
         }
         return false
     }
 
     resolve() {
-        if (!this.#resolvedPraser) {
-            this.#resolvedPraser = this.#parser().getParser()
+        if (!this.#resolvedParser) {
+            this.#resolvedParser = this.#parser().getParser()
         }
-        return this.#resolvedPraser
+        return this.#resolvedParser
     }
 
     /**
@@ -54,7 +54,7 @@ export default class LazyParser extends Parser {
      */
     parse(context, position, path, index) {
         this.resolve()
-        this.parse = this.#resolvedPraser.parse.bind(this.#resolvedPraser)
+        this.parse = this.#resolvedParser.parse.bind(this.#resolvedParser)
         return this.parse(context, position, path, index)
     }
 
@@ -67,7 +67,7 @@ export default class LazyParser extends Parser {
      */
     doToString(context, indentation, path, index) {
         this.resolve()
-        this.doToString = this.#resolvedPraser.toString.bind(this.#resolvedPraser)
+        this.doToString = this.#resolvedParser.toString.bind(this.#resolvedParser)
         return this.doToString(context, indentation, path, index)
     }
 }

@@ -24,12 +24,11 @@ export default class StringParser extends Parser {
      */
     parse(context, position, path, index) {
         path = this.makePath(path, index)
-        const end = position + this.#value.length
-        const value = context.input.substring(position, end)
-        const result = this.#value === value
-            ? Reply.makeSuccess(end, this.#value, path, end)
-            : Reply.makeFailure()
-        return result
+        if (context.input.startsWith(this.#value, position)) {
+            const end = position + this.#value.length
+            return Reply.makeSuccess(end, this.#value, path, end)
+        }
+        return Reply.makeFailure()
     }
 
     /**
